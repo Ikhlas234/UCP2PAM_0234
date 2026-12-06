@@ -307,3 +307,77 @@ fun DaftarHewan(
     }
 }
 
+@Composable
+fun HewanCard(
+    hewan: DataHewan,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_medium)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_small))
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = hewan.nama,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                LabelStatus(status = hewan.status)
+            }
+            Text(
+                text = hewan.jenis,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = formatRupiah(hewan.harga),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+fun LabelStatus(status: String, modifier: Modifier = Modifier) {
+    val tersedia = status == STATUS_TERSEDIA
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = if (tersedia) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+        contentColor = if (tersedia) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+        modifier = modifier
+    ) {
+        Text(
+            text = stringResource(if (tersedia) R.string.tersedia else R.string.terjual),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+// ---------- Fungsi bantu format tampilan ----------
+
+private val localeIndonesia: Locale = Locale.forLanguageTag("id-ID")
+
+// 25000000 -> "Rp 25.000.000"
+fun formatRupiah(angka: Int): String {
+    val format = NumberFormat.getNumberInstance(localeIndonesia)
+    return "Rp " + format.format(angka)
+}
+
+// "2024-05-10" -> "10 Mei 2024"
+fun formatTanggal(tanggal: String?): String? {
+    if (tanggal.isNullOrBlank()) return null
+    return try {
+        LocalDate.parse(tanggal.take(10))
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy", localeIndonesia))
+    } catch (e: Exception) {
+        tanggal
+    }
+}
