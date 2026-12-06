@@ -93,3 +93,98 @@ fun LoginScreen(
     }
 }
 
+// ---------- Komponen yang juga dipakai halaman Register ----------
+
+@Composable
+fun JudulAuth(subjudul: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(bottom = dimensionResource(id = R.dimen.padding_extra_large)),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Default.Pets,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(72.dp)
+        )
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = subjudul,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+fun FieldPassword(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    supportingText: String? = null
+) {
+    var tampilkan by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(R.string.password)) },
+        visualTransformation = if (tampilkan) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            IconButton(onClick = { tampilkan = !tampilkan }) {
+                Icon(
+                    imageVector = if (tampilkan) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    contentDescription = stringResource(R.string.tampilkan_password)
+                )
+            }
+        },
+        isError = isError,
+        supportingText = supportingText?.let { { Text(it) } },
+        enabled = enabled,
+        singleLine = true,
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+fun PesanErrorAuth(pesan: String?, modifier: Modifier = Modifier) {
+    if (pesan != null) {
+        Text(
+            text = pesan,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(top = dimensionResource(id = R.dimen.padding_small))
+        )
+    }
+}
+
+@Composable
+fun TombolAuth(
+    teks: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    sedangMemuat: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !sedangMemuat,
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        if (sedangMemuat) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Text(teks)
+        }
+    }
+}
