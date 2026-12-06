@@ -62,3 +62,19 @@ class DefaultContainerApp(context: Context) : ContainerApp {
         retrofit.create(ServiceApiTernak::class.java)
     }
 
+    override val repositoryAuth: RepositoryAuth by lazy {
+        JaringanRepositoryAuth(retrofitService, tokenManager)
+    }
+
+    override val repositoryHewan: RepositoryHewan by lazy {
+        JaringanRepositoryHewan(retrofitService)
+    }
+}
+
+class AplikasiTernak : Application() {
+    lateinit var container: ContainerApp
+    override fun onCreate() {
+        super.onCreate()
+        this.container = DefaultContainerApp(this)
+    }
+}
