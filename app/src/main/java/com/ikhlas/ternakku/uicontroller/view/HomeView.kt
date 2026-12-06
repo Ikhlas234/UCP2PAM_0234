@@ -153,3 +153,157 @@ fun HomeScreen(
     }
 }
 
+@Composable
+fun HomeBody(
+    statusUiHewan: StatusUiHewan,
+    username: String,
+    kataKunci: String,
+    onKataKunciChange: (String) -> Unit,
+    cariHewan: (List<DataHewan>) -> List<DataHewan>,
+    onHewanClick: (Int) -> Unit,
+    retryAction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        if (username.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.sapaan, username),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(
+                    start = dimensionResource(id = R.dimen.padding_medium),
+                    top = dimensionResource(id = R.dimen.padding_small)
+                )
+            )
+        }
+        KolomPencarian(
+            kataKunci = kataKunci,
+            onKataKunciChange = onKataKunciChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(id = R.dimen.padding_medium))
+        )
+        when (statusUiHewan) {
+            is StatusUiHewan.Loading, is StatusUiHewan.SesiHabis ->
+                LoadingScreen(modifier = Modifier.fillMaxSize())
+
+            is StatusUiHewan.Success -> {
+                val hasil = cariHewan(statusUiHewan.hewan)
+                when {
+                    statusUiHewan.hewan.isEmpty() -> TeksKosong(
+                        teks = stringResource(R.string.deskripsi_no_item),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    hasil.isEmpty() -> TeksKosong(
+                        teks = stringResource(R.string.hasil_cari_kosong, kataKunci),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    else -> DaftarHewan(
+                        itemHewan = hasil,
+                        onHewanClick = { onHewanClick(it.id) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            is StatusUiHewan.Error -> ErrorScreen(
+                pesan = statusUiHewan.pesan,
+                retryAction = retryAction,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Composable
+fun KolomPencarian(
+    kataKunci: String,
+    onKataKunciChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedTextField(
+        value = kataKunci,
+        onValueChange = onKataKunciChange,
+        placeholder = { Text(stringResource(R.string.cari_hewan)) },
+        leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+        trailingIcon = {
+            if (kataKunci.isNotEmpty()) {
+                IconButton(onClick = { onKataKunciChange("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = stringResource(R.string.hapus_pencarian)
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun LoadingScreen(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(48.dp)
+        )
+    }
+}
+
+@Composable
+fun ErrorScreen(pesan: String, retryAction: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.gagal),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = pesan,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(16.dp)
+        )
+        Button(onClick = retryAction) {
+            Text(stringResource(R.string.retry))
+        }
+    }
+}
+
+@Composable
+fun TeksKosong(teks: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Text(
+            text = teks,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large))
+        )
+    }
+}
+
+@Composable
+fun DaftarHewan(
+    itemHewan: List<DataHewan>,
+    onHewanClick: (DataHewan) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(modifier = modifier) {
+        items(items = itemHewan, key = { it.id }) { hewan ->
+            HewanCard(
+                hewan = hewan,
+                modifier = Modifier
+                    .padding(
+                        horizontal = dimensionResource(id = R.dimen.padding_medium),
+                        vertical = dimensionResource(id = R.dimen.padding_small)
+                    )
+                    .clickable { onHewanClick(hewan) }
+            )
+        }
+    }
+}
+
