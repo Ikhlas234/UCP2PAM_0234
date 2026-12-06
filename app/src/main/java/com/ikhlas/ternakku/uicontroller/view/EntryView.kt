@@ -140,3 +140,157 @@ fun EntryHewanBody(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FormHewan(
+    detailHewan: DetailHewan,
+    modifier: Modifier = Modifier,
+    onValueChange: (DetailHewan) -> Unit = {},
+    enabled: Boolean = true
+) {
+    var tampilkanKalender by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
+    ) {
+        OutlinedTextField(
+            value = detailHewan.nama,
+            onValueChange = { onValueChange(detailHewan.copy(nama = it)) },
+            label = { Text(stringResource(R.string.nama)) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = detailHewan.jenis,
+            onValueChange = { onValueChange(detailHewan.copy(jenis = it)) },
+            label = { Text(stringResource(R.string.jenis)) },
+            placeholder = { Text(stringResource(R.string.contoh_jenis)) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true
+        )
+        // Tanggal lahir dipilih lewat kalender agar formatnya selalu yyyy-MM-dd
+        OutlinedTextField(
+            value = formatTanggal(detailHewan.tanggalLahir).orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.tanggal_lahir)) },
+            trailingIcon = {
+                Row {
+                    if (detailHewan.tanggalLahir.isNotBlank()) {
+                        IconButton(
+                            onClick = { onValueChange(detailHewan.copy(tanggalLahir = "")) },
+                            enabled = enabled
+                        ) {
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.hapus_tanggal))
+                        }
+                    }
+                    IconButton(onClick = { tampilkanKalender = true }, enabled = enabled) {
+                        Icon(Icons.Default.DateRange, contentDescription = stringResource(R.string.pilih_tanggal))
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = detailHewan.harga,
+            // Hanya angka yang diterima
+            onValueChange = { onValueChange(detailHewan.copy(harga = it.filter { c -> c.isDigit() })) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            label = { Text(stringResource(R.string.harga)) },
+            prefix = { Text("Rp ") },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true
+        )
+        Text(
+            text = stringResource(R.string.status),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Row(modifier = Modifier.selectableGroup()) {
+            PilihanStatus(
+                label = stringResource(R.string.tersedia),
+                dipilih = detailHewan.status == STATUS_TERSEDIA,
+                onClick = { onValueChange(detailHewan.copy(status = STATUS_TERSEDIA)) },
+                enabled = enabled
+            )
+            PilihanStatus(
+                label = stringResource(R.string.terjual),
+                dipilih = detailHewan.status == STATUS_TERJUAL,
+                onClick = { onValueChange(detailHewan.copy(status = STATUS_TERJUAL)) },
+                enabled = enabled
+            )
+        }
+        if (enabled) {
+            Text(
+                text = stringResource(R.string.required_field),
+                modifier = Modifier.padding(start = dimensionResource(id = R.dimen.padding_medium))
+            )
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(bottom = dimensionResource(id = R.dimen.padding_medium)),
+            thickness = 1.dp,
+            color = DividerDefaults.color
+        )
+    }
+
+    if (tampilkanKalender) {
+        val stateKalender = rememberDatePickerState(
+            initialSelectedDateMillis = keMillis(detailHewan.tanggalLahir)
+        )
+        DatePickerDialog(
+            onDismissRequest = { tampilkanKalender = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    stateKalender.selectedDateMillis?.let {
+                        onValueChange(detailHewan.copy(tanggalLahir = dariMillis(it)))
+                    }
+                    tampilkanKalender = false
+                }) {
+                    Text(stringResource(R.string.pilih))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tampilkanKalender = false }) {
+                    Text(stringResource(R.string.batal))
+                }
+            }
+        ) {
+            DatePicker(state = stateKalender)
+        }
+    }
+}
+
+@Composable
+fun PilihanStatus(
+    label: String,
+    dipilih: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .selectable(selected = dipilih, onClick = onClick, enabled = enabled, role = Role.RadioButton)
+            .padding(end = dimensionResource(id = R.dimen.padding_large))
+    ) {
+        RadioButton(selected = dipilih, onClick = null, enabled = enabled)
+        Text(text = label, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+// Milidetik dari kalender -> "yyyy-MM-dd"
+private fun dariMillis(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+
+// "yyyy-MM-dd" -> milidetik untuk kalender
+private fun keMillis(tanggal: String): Long? = try {
+    LocalDate.parse(tanggal).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+} catch (e: Exception) {
+    null
+}
