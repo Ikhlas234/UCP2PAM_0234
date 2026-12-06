@@ -102,3 +102,141 @@ fun DetailScreen(
     }
 }
 
+@Composable
+fun ItemDetailsBody(
+    statusUIDetail: StatusUIDetail,
+    pesanHapus: String?,
+    onDelete: () -> Unit,
+    retryAction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(dimensionResource(id = R.dimen.padding_medium)),
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
+    ) {
+        var deleteConfirmationRequired by remember { mutableStateOf(false) }
+
+        when (statusUIDetail) {
+            is StatusUIDetail.Loading -> CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            is StatusUIDetail.Success -> {
+                ItemDetails(
+                    dataHewan = statusUIDetail.hewan,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (pesanHapus != null) {
+                    Text(
+                        text = pesanHapus,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                OutlinedButton(
+                    onClick = { deleteConfirmationRequired = true },
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+                if (deleteConfirmationRequired) {
+                    DeleteConfirmationDialog(
+                        onDeleteConfirm = {
+                            deleteConfirmationRequired = false
+                            onDelete()
+                        },
+                        onDeleteCancel = { deleteConfirmationRequired = false }
+                    )
+                }
+            }
+
+            is StatusUIDetail.Error -> ErrorScreen(
+                pesan = statusUIDetail.pesan,
+                retryAction = retryAction,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Composable
+fun ItemDetails(
+    dataHewan: DataHewan,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(id = R.dimen.padding_medium)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
+        ) {
+            ComponentDetailsRow(
+                labelResID = R.string.nama1,
+                itemDetail = dataHewan.nama
+            )
+            ComponentDetailsRow(
+                labelResID = R.string.jenis1,
+                itemDetail = dataHewan.jenis
+            )
+            ComponentDetailsRow(
+                labelResID = R.string.tanggal_lahir1,
+                itemDetail = formatTanggal(dataHewan.tanggalLahir) ?: stringResource(R.string.tidak_diisi)
+            )
+            ComponentDetailsRow(
+                labelResID = R.string.harga1,
+                itemDetail = formatRupiah(dataHewan.harga)
+            )
+            ComponentDetailsRow(
+                labelResID = R.string.status1,
+                itemDetail = stringResource(
+                    if (dataHewan.status == STATUS_TERSEDIA) R.string.tersedia else R.string.terjual
+                )
+            )
+        }
+    }
+}
+
+@Composable
+fun ComponentDetailsRow(
+    labelResID: Int,
+    itemDetail: String,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier) {
+        Text(text = stringResource(labelResID))
+        Spacer(modifier = Modifier.weight(1f))
+        Text(text = itemDetail, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+fun DeleteConfirmationDialog(
+    onDeleteConfirm: () -> Unit,
+    onDeleteCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AlertDialog(
+        onDismissRequest = { },
+        title = { Text(stringResource(R.string.attention)) },
+        text = { Text(stringResource(R.string.tanya)) },
+        modifier = modifier,
+        dismissButton = {
+            TextButton(onClick = onDeleteCancel) {
+                Text(stringResource(R.string.no))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDeleteConfirm) {
+                Text(stringResource(R.string.yes))
+            }
+        }
+    )
+}
